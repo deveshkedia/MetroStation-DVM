@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block title %}Scanner Dashboard - Metro Station{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h2 class="mb-4">
+            <i class="bi bi-qr-code-scan"></i> Ticket Scanner Dashboard
+        </h2>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-box-arrow-in-right"></i> Today's Entries</h5>
+                <h2 class="card-text">{{ today_entry }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card text-white bg-danger">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-box-arrow-right"></i> Today's Exits</h5>
+                <h2 class="card-text">{{ today_exit }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-qr-code"></i> Scan Ticket</h5>
+            </div>
+            <div class="card-body">
+                <p class="card-text">Scan a ticket by entering its ticket ID for entry or exit.</p>
+                <a href="{% url 'metro:scan_ticket' %}" class="btn btn-primary btn-lg w-100">
+                    <i class="bi bi-qr-code-scan"></i> Scan Ticket
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0"><i class="bi bi-ticket-perforated"></i> Create Offline Ticket</h5>
+            </div>
+            <div class="card-body">
+                <p class="card-text">Create a ticket for passengers paying offline at the station.</p>
+                <a href="{% url 'metro:create_offline_ticket' %}" class="btn btn-warning btn-lg w-100">
+                    <i class="bi bi-plus-circle"></i> Create Offline Ticket
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

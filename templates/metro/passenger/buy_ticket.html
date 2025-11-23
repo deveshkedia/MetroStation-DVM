@@ -1,0 +1,639 @@
+{% extends 'base.html' %}
+{% load metro_extras %}
+
+{% block title %}Buy Ticket - Metro Station{% endblock %}
+
+{% block extra_css %}
+<style>
+    .metro-network-container {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        border-radius: 15px;
+        padding: 40px;
+        margin: 20px 0;
+        position: relative;
+        min-height: 500px;
+        overflow: auto;
+    }
+    
+    .metro-line {
+        margin-bottom: 40px;
+        position: relative;
+    }
+    
+    .metro-line:last-child {
+        margin-bottom: 0;
+    }
+    
+    .line-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 15px;
+        padding: 10px 15px;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .line-name {
+        font-weight: 600;
+        font-size: 1.1em;
+        color: #333;
+    }
+    
+    .line-color-bar {
+        width: 6px;
+        height: 30px;
+        border-radius: 3px;
+    }
+    
+    .stations-container {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 20px;
+        background: rgba(255, 255, 255, 0.7);
+        border-radius: 10px;
+        position: relative;
+    }
+    
+    .station-node {
+        position: relative;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        min-width: 100px;
+    }
+    
+    .station-circle {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: #fff;
+        border: 4px solid #6c757d;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 0.9em;
+        color: #6c757d;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        position: relative;
+    }
+    
+    .station-node:hover .station-circle {
+        transform: scale(1.2);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+    
+    .station-node.selected-source .station-circle {
+        background: #28a745;
+        border-color: #28a745;
+        color: white;
+        box-shadow: 0 4px 16px rgba(40, 167, 69, 0.5);
+        animation: pulse 1.5s infinite;
+    }
+    
+    .station-node.selected-destination .station-circle {
+        background: #dc3545;
+        border-color: #dc3545;
+        color: white;
+        box-shadow: 0 4px 16px rgba(220, 53, 69, 0.5);
+        animation: pulse 1.5s infinite;
+    }
+    
+    .station-node.in-route .station-circle {
+        background: #20c997;
+        border-color: #20c997;
+        color: white;
+        box-shadow: 0 3px 10px rgba(32, 201, 151, 0.4);
+    }
+    
+    .station-node.shared-station .station-circle {
+        border-width: 5px;
+        border-style: double;
+        width: 55px;
+        height: 55px;
+    }
+    
+    @keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.1); }
+    }
+    
+    .station-name {
+        margin-top: 8px;
+        font-size: 11px;
+        text-align: center;
+        font-weight: 500;
+        color: #495057;
+        max-width: 100px;
+        word-wrap: break-word;
+        line-height: 1.2;
+    }
+    
+    .station-node.selected-source .station-name,
+    .station-node.selected-destination .station-name {
+        font-weight: bold;
+        color: #212529;
+    }
+    
+    .connection-line {
+        position: absolute;
+        height: 4px;
+        background: #6c757d;
+        z-index: 1;
+        transition: all 0.3s ease;
+    }
+    
+    .connection-line.active {
+        background: linear-gradient(90deg, #28a745, #20c997);
+        height: 6px;
+        z-index: 5;
+        box-shadow: 0 2px 8px rgba(40, 167, 69, 0.4);
+    }
+    
+    .route-info {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        border-radius: 10px;
+        margin: 20px 0;
+        display: none;
+    }
+    
+    .route-info.show {
+        display: block;
+        animation: slideDown 0.3s ease;
+    }
+    
+    @keyframes slideDown {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .route-arrow {
+        display: inline-block;
+        margin: 0 10px;
+        font-size: 20px;
+        color: #20c997;
+    }
+    
+    .shared-station-indicator {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        background: #ffc107;
+        color: #000;
+        border-radius: 50%;
+        width: 20px;
+        height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        font-weight: bold;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-ticket-perforated"></i> Buy Ticket</h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> Current Wallet Balance: <strong>${{ passenger.wallet_balance }}</strong>
+                    <br><small>Click on stations to select your route. Stations with multiple lines are marked with a star (★).</small>
+                </div>
+
+                <!-- Metro Network Visualization -->
+                {% if metro_lines %}
+                <div class="metro-network-container" id="metroNetwork">
+                    {% for metro_line in metro_lines %}
+                    {% with line_color_hue=forloop.counter0|add:1|mul:60 %}
+                    <div class="metro-line" data-line-id="{{ metro_line.id }}">
+                        <div class="line-header">
+                            <div class="line-color-bar" style="background: hsl({{ line_color_hue }}, 70%, 50%);"></div>
+                            <div class="line-name">
+                                <i class="bi bi-train-front"></i> {{ metro_line.name }}
+                                {% if metro_line.description %}
+                                <small class="text-muted"> - {{ metro_line.description }}</small>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="stations-container" data-line-id="{{ metro_line.id }}" style="position: relative;">
+                            {% for station in all_stations_by_line|get_item:metro_line.id %}
+                            <div class="station-node {% if station.name in shared_stations %}shared-station{% endif %}"
+                                 data-station-id="{{ station.id }}" 
+                                 data-station-order="{{ station.order }}"
+                                 data-station-name="{{ station.name }}"
+                                 data-line-id="{{ metro_line.id }}"
+                                 onclick="selectStation({{ station.id }}, '{{ station.name|escapejs }}', {{ station.order }}, {{ metro_line.id }})">
+                                <div class="station-circle" id="station-{{ station.id }}-line-{{ metro_line.id }}" style="border-color: hsl({{ line_color_hue }}, 70%, 50%);">
+                                    {{ station.order }}
+                                    {% if station.name in shared_stations %}
+                                    <span class="shared-station-indicator" title="Connects to other lines">★</span>
+                                    {% endif %}
+                                </div>
+                                <div class="station-name">{{ station.name }}</div>
+                            </div>
+                            {% if not forloop.last %}
+                            <div class="connection-line" 
+                                 style="background: hsl({{ line_color_hue }}, 70%, 50%); opacity: 0.6; min-width: 20px; height: 4px; flex: 1; max-width: 50px;"></div>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endwith %}
+                    {% endfor %}
+                </div>
+
+                <!-- Route Information -->
+                <div class="route-info" id="routeInfo">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-2"><i class="bi bi-route"></i> Selected Route</h5>
+                            <div class="mb-2">
+                                <span class="badge bg-success" id="sourceBadge">Source: Not selected</span>
+                                <i class="bi bi-arrow-right route-arrow"></i>
+                                <span class="badge bg-danger" id="destBadge">Destination: Not selected</span>
+                            </div>
+                            <div>
+                                <strong>Metro Line:</strong> <span id="selectedLineName">-</span> |
+                                <strong>Stations to travel:</strong> <span id="stationsCount">-</span> |
+                                <strong>Price:</strong> <span id="routePrice">$0.00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <form method="post" id="ticketForm">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.metro_line.id_for_label }}" class="form-label">
+                            <i class="bi bi-train-front"></i> Metro Line
+                        </label>
+                        {{ form.metro_line }}
+                        {% if form.metro_line.errors %}
+                            <div class="text-danger">{{ form.metro_line.errors }}</div>
+                        {% endif %}
+                        <small class="form-text text-muted">Select a metro line or click stations on the map above</small>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="{{ form.source_station.id_for_label }}" class="form-label">
+                                    <i class="bi bi-geo-alt-fill text-success"></i> Source Station
+                                </label>
+                                {{ form.source_station }}
+                                {% if form.source_station.errors %}
+                                    <div class="text-danger">{{ form.source_station.errors }}</div>
+                                {% endif %}
+                                <small class="form-text text-muted">Or click on the station above</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="{{ form.destination_station.id_for_label }}" class="form-label">
+                                    <i class="bi bi-geo-alt-fill text-danger"></i> Destination Station
+                                </label>
+                                {{ form.destination_station }}
+                                {% if form.destination_station.errors %}
+                                    <div class="text-danger">{{ form.destination_station.errors }}</div>
+                                {% endif %}
+                                <small class="form-text text-muted">Or click on the station above</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success" id="priceDisplay" style="display: none;">
+                        <i class="bi bi-calculator"></i> Ticket Price: <strong id="calculatedPrice">$0.00</strong>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg" id="purchaseBtn" disabled>
+                            <i class="bi bi-cart-check"></i> Purchase Ticket
+                        </button>
+                        <a href="{% url 'metro:passenger_dashboard' %}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedSource = null;
+let selectedDestination = null;
+let selectedLineId = null;
+let stationsData = {};
+
+document.addEventListener('DOMContentLoaded', function() {
+    const metroLineSelect = document.querySelector('#{{ form.metro_line.id_for_label }}');
+    const sourceSelect = document.querySelector('#{{ form.source_station.id_for_label }}');
+    const destSelect = document.querySelector('#{{ form.destination_station.id_for_label }}');
+    const priceDisplay = document.getElementById('priceDisplay');
+    const calculatedPrice = document.getElementById('calculatedPrice');
+    const purchaseBtn = document.getElementById('purchaseBtn');
+    const routeInfo = document.getElementById('routeInfo');
+
+    // Store station data for all metro lines
+    {% for metro_line in metro_lines %}
+    {% for station in metro_line.stations.all %}
+    stationsData[{{ station.id }}] = {
+        id: {{ station.id }},
+        name: '{{ station.name }}',
+        order: {{ station.order }},
+        lineId: {{ metro_line.id }},
+        lineName: '{{ metro_line.name }}'
+    };
+    {% endfor %}
+    {% endfor %}
+
+    // Update stations when metro line changes
+    function updateStations() {
+        const metroLineId = metroLineSelect.value;
+        if (!metroLineId) {
+            return;
+        }
+
+        // Update form selects
+        fetch(`{% url 'metro:get_stations' %}?metro_line_id=${metroLineId}`)
+            .then(response => response.json())
+            .then(data => {
+                sourceSelect.innerHTML = '<option value="">Select source station</option>';
+                destSelect.innerHTML = '<option value="">Select destination station</option>';
+                
+                data.stations.forEach(station => {
+                    const option1 = new Option(station.name, station.id);
+                    const option2 = new Option(station.name, station.id);
+                    sourceSelect.add(option1);
+                    destSelect.add(option2);
+                });
+                
+                calculatePrice();
+            });
+    }
+
+    function calculatePrice() {
+        const sourceId = sourceSelect.value;
+        const destId = destSelect.value;
+        const lineId = metroLineSelect.value;
+        
+        if (!sourceId || !destId || !lineId) {
+            priceDisplay.style.display = 'none';
+            purchaseBtn.disabled = true;
+            if (routeInfo) routeInfo.classList.remove('show');
+            return;
+        }
+
+        // Ensure both stations are on the same line
+        const sourceStation = stationsData[parseInt(sourceId)];
+        const destStation = stationsData[parseInt(destId)];
+        
+        if (sourceStation && destStation && sourceStation.lineId !== destStation.lineId) {
+            alert('Source and destination stations must be on the same metro line. Please select stations from the same line.');
+            return;
+        }
+
+        fetch(`{% url 'metro:calculate_ticket_price' %}?source_station_id=${sourceId}&destination_station_id=${destId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.price) {
+                    calculatedPrice.textContent = '$' + data.price;
+                    priceDisplay.style.display = 'block';
+                    purchaseBtn.disabled = false;
+                    if (sourceStation) {
+                        updateRouteVisualization(parseInt(sourceId), parseInt(destId), data.stations_count, data.price, sourceStation.lineId);
+                    }
+                } else {
+                    priceDisplay.style.display = 'none';
+                    purchaseBtn.disabled = true;
+                }
+            });
+    }
+
+    function updateRouteVisualization(sourceId, destId, stationsCount, price, lineId) {
+        // Update form selects
+        sourceSelect.value = sourceId;
+        destSelect.value = destId;
+        metroLineSelect.value = lineId;
+        selectedLineId = lineId;
+        
+        // Update stations dropdown for this line
+        updateStations();
+        
+        // Update visual selection
+        selectedSource = sourceId;
+        selectedDestination = destId;
+        
+        // Clear all highlights first
+        document.querySelectorAll('.station-node').forEach(node => {
+            node.classList.remove('selected-source', 'selected-destination', 'in-route');
+        });
+        
+        // Update station nodes
+        document.querySelectorAll('.station-node').forEach(node => {
+            const stationId = parseInt(node.dataset.stationId);
+            const stationOrder = parseInt(node.dataset.stationOrder);
+            const nodeLineId = parseInt(node.dataset.lineId);
+            const sourceStation = stationsData[sourceId];
+            const destStation = stationsData[destId];
+            
+            // Only highlight stations on the same line
+            if (nodeLineId === lineId) {
+                if (stationId === sourceId) {
+                    node.classList.add('selected-source');
+                } else if (stationId === destId) {
+                    node.classList.add('selected-destination');
+                } else if (sourceStation && destStation) {
+                    const sourceOrder = sourceStation.order;
+                    const destOrder = destStation.order;
+                    const minOrder = Math.min(sourceOrder, destOrder);
+                    const maxOrder = Math.max(sourceOrder, destOrder);
+                    if (stationOrder >= minOrder && stationOrder <= maxOrder) {
+                        node.classList.add('in-route');
+                    }
+                }
+            }
+        });
+        
+        // Update connection lines
+        highlightRoute(sourceId, destId, lineId);
+        
+        // Update route info
+        const sourceName = stationsData[sourceId]?.name || 'Unknown';
+        const destName = stationsData[destId]?.name || 'Unknown';
+        const lineName = stationsData[sourceId]?.lineName || 'Unknown';
+        
+        document.getElementById('sourceBadge').textContent = `Source: ${sourceName}`;
+        document.getElementById('destBadge').textContent = `Destination: ${destName}`;
+        document.getElementById('stationsCount').textContent = stationsCount;
+        document.getElementById('routePrice').textContent = '$' + price;
+        document.getElementById('selectedLineName').textContent = lineName;
+        
+        if (routeInfo) routeInfo.classList.add('show');
+    }
+
+    function highlightRoute(sourceId, destId, lineId) {
+        // Clear all active routes
+        document.querySelectorAll('.connection-line').forEach(line => {
+            line.classList.remove('active');
+        });
+        
+        // Highlight route connections (simplified - could be enhanced)
+        const sourceNode = document.querySelector(`[data-station-id="${sourceId}"][data-line-id="${lineId}"]`);
+        const destNode = document.querySelector(`[data-station-id="${destId}"][data-line-id="${lineId}"]`);
+        
+        if (sourceNode && destNode) {
+            const sourceOrder = parseInt(sourceNode.dataset.stationOrder);
+            const destOrder = parseInt(destNode.dataset.stationOrder);
+            
+            // Highlight connection lines between source and destination
+            document.querySelectorAll(`[data-line-id="${lineId}"] .connection-line`).forEach(line => {
+                // This is a simplified version - you could enhance it to check actual station connections
+                line.classList.add('active');
+            });
+        }
+    }
+
+    // Global function for station selection
+    window.selectStation = function(stationId, stationName, stationOrder, lineId) {
+        stationId = parseInt(stationId);
+        lineId = parseInt(lineId);
+        
+        // Update metro line select to match the selected station's line
+        metroLineSelect.value = lineId;
+        updateStations();
+        
+        if (!selectedSource || selectedSource === stationId) {
+            // Select as source (or reset if clicking same station)
+            selectedSource = stationId;
+            selectedDestination = null;
+            selectedLineId = lineId;
+            sourceSelect.value = stationId;
+            destSelect.value = '';
+            clearRouteVisualization();
+            priceDisplay.style.display = 'none';
+            purchaseBtn.disabled = true;
+            if (routeInfo) routeInfo.classList.remove('show');
+            
+            // Highlight source
+            highlightStation(stationId, lineId, 'source');
+        } else if (!selectedDestination || selectedDestination === stationId) {
+            // Check if destination is on the same line
+            const sourceStation = stationsData[selectedSource];
+            if (sourceStation && sourceStation.lineId !== lineId) {
+                alert('Destination station must be on the same metro line as the source. Please select a station from ' + sourceStation.lineName + '.');
+                return;
+            }
+            
+            // Select as destination
+            if (selectedSource === stationId) {
+                return;
+            }
+            selectedDestination = stationId;
+            destSelect.value = stationId;
+            calculatePrice();
+        } else {
+            // Both selected, clicking a new station resets to source
+            selectedSource = stationId;
+            selectedDestination = null;
+            selectedLineId = lineId;
+            sourceSelect.value = stationId;
+            destSelect.value = '';
+            clearRouteVisualization();
+            priceDisplay.style.display = 'none';
+            purchaseBtn.disabled = true;
+            if (routeInfo) routeInfo.classList.remove('show');
+            
+            highlightStation(stationId, lineId, 'source');
+        }
+    };
+    
+    function highlightStation(stationId, lineId, type) {
+        document.querySelectorAll('.station-node').forEach(node => {
+            node.classList.remove('selected-source', 'selected-destination', 'in-route');
+            if (parseInt(node.dataset.stationId) === stationId && parseInt(node.dataset.lineId) === lineId) {
+                node.classList.add(`selected-${type}`);
+            }
+        });
+    }
+    
+    function clearRouteVisualization() {
+        document.querySelectorAll('.connection-line').forEach(line => {
+            line.classList.remove('active');
+        });
+        document.querySelectorAll('.station-node').forEach(node => {
+            node.classList.remove('selected-source', 'selected-destination', 'in-route');
+        });
+    }
+
+    metroLineSelect.addEventListener('change', updateStations);
+    sourceSelect.addEventListener('change', function() {
+        selectedSource = this.value ? parseInt(this.value) : null;
+        if (selectedSource) {
+            const station = stationsData[selectedSource];
+            if (station) {
+                selectedLineId = station.lineId;
+                metroLineSelect.value = station.lineId;
+                updateStations();
+            }
+        }
+        if (this.value && destSelect.value) {
+            calculatePrice();
+        } else {
+            clearRouteVisualization();
+            priceDisplay.style.display = 'none';
+            purchaseBtn.disabled = true;
+            if (routeInfo) routeInfo.classList.remove('show');
+        }
+    });
+    destSelect.addEventListener('change', function() {
+        selectedDestination = this.value ? parseInt(this.value) : null;
+        if (this.value && sourceSelect.value) {
+            calculatePrice();
+        } else {
+            clearRouteVisualization();
+            priceDisplay.style.display = 'none';
+            purchaseBtn.disabled = true;
+            if (routeInfo) routeInfo.classList.remove('show');
+        }
+    });
+
+    // Initialize if stations are pre-selected
+    if (sourceSelect.value && destSelect.value) {
+        selectedSource = parseInt(sourceSelect.value);
+        selectedDestination = parseInt(destSelect.value);
+        calculatePrice();
+    } else if (sourceSelect.value) {
+        selectedSource = parseInt(sourceSelect.value);
+        const station = stationsData[selectedSource];
+        if (station) {
+            highlightStation(selectedSource, station.lineId, 'source');
+        }
+    }
+});
+</script>
+{% endblock %}

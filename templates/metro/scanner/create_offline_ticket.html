@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Offline Ticket - Metro Station{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h4 class="mb-0"><i class="bi bi-ticket-perforated"></i> Create Offline Ticket</h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> Offline tickets are created for passengers paying at the station and are marked as used immediately.
+                </div>
+
+                <form method="post" id="offlineTicketForm">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.passenger.id_for_label }}" class="form-label">Passenger</label>
+                        {{ form.passenger }}
+                        {% if form.passenger.errors %}
+                            <div class="text-danger">{{ form.passenger.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.metro_line.id_for_label }}" class="form-label">Metro Line</label>
+                        {{ form.metro_line }}
+                        {% if form.metro_line.errors %}
+                            <div class="text-danger">{{ form.metro_line.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.source_station.id_for_label }}" class="form-label">Source Station</label>
+                        {{ form.source_station }}
+                        {% if form.source_station.errors %}
+                            <div class="text-danger">{{ form.source_station.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.destination_station.id_for_label }}" class="form-label">Destination Station</label>
+                        {{ form.destination_station }}
+                        {% if form.destination_station.errors %}
+                            <div class="text-danger">{{ form.destination_station.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.payment_amount.id_for_label }}" class="form-label">Payment Amount</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            {{ form.payment_amount }}
+                        </div>
+                        {% if form.payment_amount.errors %}
+                            <div class="text-danger">{{ form.payment_amount.errors }}</div>
+                        {% endif %}
+                        <small class="form-text text-muted">Amount will be calculated automatically based on route.</small>
+                    </div>
+
+                    <div class="alert alert-success" id="priceDisplay" style="display: none;">
+                        <i class="bi bi-calculator"></i> Ticket Price: <strong id="calculatedPrice">$0.00</strong>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-warning btn-lg">
+                            <i class="bi bi-check-circle"></i> Create Ticket
+                        </button>
+                        <a href="{% url 'metro:scanner_dashboard' %}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const metroLineSelect = document.querySelector('#{{ form.metro_line.id_for_label }}');
+    const sourceSelect = document.querySelector('#{{ form.source_station.id_for_label }}');
+    const destSelect = document.querySelector('#{{ form.destination_station.id_for_label }}');
+    const paymentAmountInput = document.querySelector('#{{ form.payment_amount.id_for_label }}');
+    const priceDisplay = document.getElementById('priceDisplay');
+    const calculatedPrice = document.getElementById('calculatedPrice');
+
+    function updateStations() {
+        const metroLineId = metroLineSelect.value;
+        if (!metroLineId) return;
+
+        fetch(`{% url 'metro:get_stations' %}?metro_line_id=${metroLineId}`)
+            .then(response => response.json())
+            .then(data => {
+                sourceSelect.innerHTML = '<option value="">Select source station</option>';
+                destSelect.innerHTML = '<option value="">Select destination station</option>';
+                
+                data.stations.forEach(station => {
+                    const option1 = new Option(station.name, station.id);
+                    const option2 = new Option(station.name, station.id);
+                    sourceSelect.add(option1);
+                    destSelect.add(option2);
+                });
+                
+                calculatePrice();
+            });
+    }
+
+    function calculatePrice() {
+        const sourceId = sourceSelect.value;
+        const destId = destSelect.value;
+        
+        if (!sourceId || !destId) {
+            priceDisplay.style.display = 'none';
+            return;
+        }
+
+        fetch(`{% url 'metro:calculate_ticket_price' %}?source_station_id=${sourceId}&destination_station_id=${destId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.price) {
+                    calculatedPrice.textContent = '$' + data.price;
+                    paymentAmountInput.value = data.price;
+                    priceDisplay.style.display = 'block';
+                } else {
+                    priceDisplay.style.display = 'none';
+                }
+            });
+    }
+
+    metroLineSelect.addEventListener('change', updateStations);
+    sourceSelect.addEventListener('change', calculatePrice);
+    destSelect.addEventListener('change', calculatePrice);
+
+    // Initialize if metro line is already selected
+    if (metroLineSelect.value) {
+        updateStations();
+    }
+});
+</script>
+{% endblock %}
+

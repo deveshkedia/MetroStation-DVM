@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}Passenger Dashboard - Metro Station{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h2 class="mb-4">
+            <i class="bi bi-person-circle"></i> Welcome, {{ passenger.user.first_name|default:passenger.user.username }}!
+        </h2>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-white bg-primary">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-wallet2"></i> Wallet Balance</h5>
+                <h2 class="card-text">${{ passenger.wallet_balance }}</h2>
+                <a href="{% url 'metro:add_wallet_money' %}" class="btn btn-light btn-sm">Add Money</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-ticket"></i> Total Tickets</h5>
+                <h2 class="card-text">{{ total_tickets }}</h2>
+                <a href="{% url 'metro:view_tickets' %}" class="btn btn-light btn-sm">View All</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-warning">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-clock"></i> Active Tickets</h5>
+                <h2 class="card-text">{{ active_tickets }}</h2>
+                <a href="{% url 'metro:view_tickets' %}?status=ACTIVE" class="btn btn-light btn-sm">View Active</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-clock-history"></i> Recent Tickets</h5>
+                <a href="{% url 'metro:buy_ticket' %}" class="btn btn-primary btn-sm">
+                    <i class="bi bi-plus-circle"></i> Buy New Ticket
+                </a>
+            </div>
+            <div class="card-body">
+                {% if recent_tickets %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Ticket ID</th>
+                                    <th>Route</th>
+                                    <th>Price</th>
+                                    <th>Status</th>
+                                    <th>Purchase Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for ticket in recent_tickets %}
+                                <tr>
+                                    <td><strong>#{{ ticket.id }}</strong></td>
+                                    <td>{{ ticket.source_station.name }} → {{ ticket.destination_station.name }}</td>
+                                    <td>${{ ticket.price }}</td>
+                                    <td>
+                                        <span class="badge bg-{{ ticket.get_status_display_class }}">
+                                            {{ ticket.get_status_display }}
+                                        </span>
+                                    </td>
+                                    <td>{{ ticket.purchase_date|date:"M d, Y H:i" }}</td>
+                                    <td>
+                                        <a href="{% url 'metro:view_tickets' %}" class="btn btn-sm btn-outline-primary">View</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted">No tickets yet. <a href="{% url 'metro:buy_ticket' %}">Buy your first ticket!</a></p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

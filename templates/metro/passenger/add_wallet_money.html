@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Money to Wallet - Metro Station{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="bi bi-wallet2"></i> Add Money to Wallet</h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> Current Wallet Balance: <strong>${{ passenger.wallet_balance }}</strong>
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.amount.id_for_label }}" class="form-label">Amount</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            {{ form.amount }}
+                        </div>
+                        {% if form.amount.errors %}
+                            <div class="text-danger">{{ form.amount.errors }}</div>
+                        {% endif %}
+                        <small class="form-text text-muted">{{ form.amount.help_text }}</small>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-plus-circle"></i> Add Money
+                        </button>
+                        <a href="{% url 'metro:passenger_dashboard' %}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+
+                <hr>
+                <p class="text-muted small">
+                    <i class="bi bi-info-circle"></i> <strong>Note:</strong> This is a simple wallet system for demonstration purposes. 
+                    In a production environment, this would integrate with a payment gateway.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
